@@ -1,6 +1,6 @@
 # WarLike Music Industry Center
 
-Préparer ses sorties musicales avant de les confier à un distributeur : <https://warlike-music-industry-center.pages.dev/> (dossier `public/`, site statique).
+Préparer ses sorties musicales avant de les confier à un distributeur. Site statique : le dossier `public/` est publié tel quel.
 
 ## Ce que fait le centre
 
