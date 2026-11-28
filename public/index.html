@@ -1,1 +1,83 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WarLike Music Industry Center</title><style>body{font:15px system-ui;background:#151922;color:#e4e8ef;margin:0}header,main{padding:24px;max-width:1000px;margin:auto}header{border-bottom:1px solid #39404d}a{color:#9bb9ef}form{display:flex;gap:12px;flex-wrap:wrap}input,button{font:inherit;padding:10px;background:#252c39;color:inherit;border:1px solid #4b5668;border-radius:4px}article{border-bottom:1px solid #39404d;padding:12px}label{display:grid;gap:4px}</style><header><h1>WarLike Music Industry Center</h1><nav><a href="https://warlike-studio.pages.dev/">Studio</a> · <a href="https://warlike-records.pages.dev/">Records</a></nav></header><main><h2>Sorties musicales</h2><p>Catalogue local — aucune publication ni synchronisation cloud.</p><form><label>Titre<input name="title" required></label><label>Artiste<input name="artist" required></label><label>Date<input type="date" name="date"></label><button>Créer un brouillon</button></form><p role="status" id="status"></p><section id="list"></section></main><script type="module" src="./app.mjs"></script></html>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WarLike Music Industry Center</title>
+<meta name="description" content="Préparer ses sorties musicales : pistes, ISRC, UPC, crédits, partages de droits et calendrier. Catalogue local.">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#0c0e14" stroke="#e0b25a" stroke-width="2"/><circle cx="16" cy="16" r="9" fill="none" stroke="#2b3142"/><circle cx="16" cy="16" r="4" fill="#e0b25a"/></svg>
+    <div><b>WarLike Music Industry Center</b><small>Préparer ses sorties, piste par piste</small></div></div>
+  <nav aria-label="Applications liées"><a href="https://warlike-studio.pages.dev/">Studio</a><a href="https://warlike-records.pages.dev/">Records</a></nav>
+</header>
+
+<main>
+  <section class="stats" id="stats" aria-label="Vue d’ensemble"></section>
+
+  <section class="toolbar" aria-label="Actions">
+    <button class="primary" id="new">Nouvelle sortie</button>
+    <input id="q" type="search" placeholder="Rechercher un titre, un artiste, un ISRC…" aria-label="Rechercher">
+    <select id="fStatus" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select>
+    <select id="fType" aria-label="Filtrer par type"><option value="">Tous les formats</option></select>
+    <span class="spacer"></span>
+    <button id="exportJson">Exporter JSON</button>
+    <button id="exportCsv">Exporter CSV</button>
+    <label class="button">Importer<input id="importFile" type="file" accept="application/json,.json" hidden></label>
+  </section>
+
+  <div class="layout">
+    <section aria-labelledby="listTitle"><h2 id="listTitle">Catalogue</h2><div id="list" class="list"></div></section>
+    <aside aria-labelledby="calTitle" class="cal">
+      <div class="calhead"><button id="prev" aria-label="Mois précédent">‹</button><h2 id="calTitle"></h2><button id="next" aria-label="Mois suivant">›</button></div>
+      <div class="grid" id="grid"></div>
+      <h3>À venir</h3><ol id="upcoming" class="upcoming"></ol>
+    </aside>
+  </div>
+  <p class="note">Catalogue enregistré dans ce navigateur. Le centre prépare et vérifie les métadonnées ; il ne publie rien sur les plateformes et « Sorti » reste une indication manuelle. Pensez à exporter une copie JSON.</p>
+  <p role="status" id="status" class="toast" hidden></p>
+</main>
+
+<dialog id="editor" aria-labelledby="edTitle">
+  <form id="form" method="dialog">
+    <header class="edhead"><h2 id="edTitle">Sortie</h2><button type="button" class="ghost" id="closeEd" aria-label="Fermer">×</button></header>
+    <div class="edbody">
+      <section class="pane">
+        <h3>Informations</h3>
+        <div class="cover"><img id="coverImg" alt="" hidden><span id="coverEmpty">Pochette<br><small>JPG ou PNG, carré</small></span>
+          <label class="button">Choisir une image<input type="file" id="coverFile" accept="image/*" hidden></label><button type="button" class="ghost" id="coverDel">Retirer</button></div>
+        <div class="fields">
+          <label>Titre<input name="title" required maxlength="120"></label>
+          <label>Artiste<input name="artist" required maxlength="120"></label>
+          <label>Format<select name="type"></select></label>
+          <label>Date de sortie<input type="date" name="date"></label>
+          <label>Genre<input name="genre" maxlength="60" list="genres"></label>
+          <label>Label<input name="label" maxlength="80"></label>
+          <label>UPC / EAN<input name="upc" inputmode="numeric" maxlength="14" placeholder="12 ou 13 chiffres"><small class="hint" id="upcHint"></small></label>
+          <label class="wide">Notes<textarea name="notes" rows="2" maxlength="1000"></textarea></label>
+        </div>
+        <datalist id="genres"><option>Pop</option><option>R&B</option><option>Hip-hop</option><option>Électro</option><option>Synthwave</option><option>Dream-pop</option><option>Rock</option><option>Afro</option><option>Latin-pop</option><option>Bande originale</option></datalist>
+      </section>
+      <section class="pane">
+        <h3>Pistes <small id="trackTotal"></small></h3>
+        <table class="tracks"><thead><tr><th>N°</th><th>Titre</th><th>ISRC</th><th>Durée</th><th title="Contenu explicite">E</th><th></th></tr></thead><tbody id="tracks"></tbody></table>
+        <button type="button" id="addTrack">Ajouter une piste</button>
+      </section>
+      <section class="pane two">
+        <div><h3>Crédits</h3><div id="credits" class="rows"></div><button type="button" id="addCredit">Ajouter un crédit</button></div>
+        <div><h3>Partages de droits <small id="splitTotal"></small></h3><div class="meter"><i id="splitBar"></i></div><div id="splits" class="rows"></div><button type="button" id="addSplit">Ajouter un ayant droit</button></div>
+      </section>
+      <section class="pane two">
+        <div><h3>Liste de contrôle</h3><ul id="checks" class="checks"></ul></div>
+        <div><h3>Statut</h3><div id="statusBtns" class="statusbtns"></div><p class="hint" id="statusHint"></p></div>
+      </section>
+    </div>
+    <footer class="edfoot"><button type="button" class="danger" id="del">Supprimer</button><button type="button" id="dup">Dupliquer</button><span class="spacer"></span><button type="button" id="cancel">Annuler</button><button class="primary" id="save">Enregistrer</button></footer>
+  </form>
+</dialog>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>
