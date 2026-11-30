@@ -23,6 +23,7 @@
     <input id="q" type="search" placeholder="Rechercher un titre, un artiste, un ISRC…" aria-label="Rechercher">
     <select id="fStatus" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select>
     <select id="fType" aria-label="Filtrer par type"><option value="">Tous les formats</option></select>
+    <select id="fSort" aria-label="Trier le catalogue"></select>
     <span class="spacer"></span>
     <button id="exportJson">Exporter JSON</button>
     <button id="exportCsv">Exporter CSV</button>
@@ -64,18 +65,23 @@
       <section class="pane">
         <h3>Pistes <small id="trackTotal"></small></h3>
         <table class="tracks"><thead><tr><th>N°</th><th>Titre</th><th>ISRC</th><th>Durée</th><th title="Contenu explicite">E</th><th></th></tr></thead><tbody id="tracks"></tbody></table>
-        <button type="button" id="addTrack">Ajouter une piste</button>
+        <button type="button" id="addTrack">Ajouter une piste</button> <button type="button" id="fillIsrc" title="Complète les ISRC vides à la suite du dernier ISRC valide">Compléter les ISRC à la suite</button>
       </section>
       <section class="pane two">
         <div><h3>Crédits</h3><div id="credits" class="rows"></div><button type="button" id="addCredit">Ajouter un crédit</button></div>
-        <div><h3>Partages de droits <small id="splitTotal"></small></h3><div class="meter"><i id="splitBar"></i></div><div id="splits" class="rows"></div><button type="button" id="addSplit">Ajouter un ayant droit</button></div>
+        <div><h3>Partages de droits <small id="splitTotal"></small></h3><div class="meter"><i id="splitBar"></i></div><div id="splits" class="rows"></div><button type="button" id="addSplit">Ajouter un ayant droit</button> <button type="button" id="equalSplits">Parts égales</button>
+          <label class="simul">Simuler la répartition d’un montant (€)<input id="splitAmount" inputmode="decimal" placeholder="1000" maxlength="12"></label><ul id="splitAmounts" class="amounts"></ul></div>
       </section>
       <section class="pane two">
-        <div><h3>Liste de contrôle</h3><ul id="checks" class="checks"></ul></div>
+        <div><h3>Liste de contrôle</h3><ul id="checks" class="checks"></ul><ul id="conflicts" class="conflicts" hidden></ul></div>
         <div><h3>Statut</h3><div id="statusBtns" class="statusbtns"></div><p class="hint" id="statusHint"></p></div>
       </section>
+      <section class="pane">
+        <h3>Rétroplanning <small>indicatif — les délais réels dépendent du distributeur</small></h3>
+        <ol id="timeline" class="timeline"></ol>
+      </section>
     </div>
-    <footer class="edfoot"><button type="button" class="danger" id="del">Supprimer</button><button type="button" id="dup">Dupliquer</button><span class="spacer"></span><button type="button" id="cancel">Annuler</button><button class="primary" id="save">Enregistrer</button></footer>
+    <footer class="edfoot"><button type="button" class="danger" id="del">Supprimer</button><button type="button" id="dup">Dupliquer</button><button type="button" id="sheet">Copier la fiche</button><span class="spacer"></span><button type="button" id="cancel">Annuler</button><button class="primary" id="save">Enregistrer</button></footer>
   </form>
 </dialog>
 <script type="module" src="./app.mjs"></script>

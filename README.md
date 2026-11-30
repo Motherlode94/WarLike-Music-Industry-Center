@@ -13,6 +13,13 @@ Préparer ses sorties musicales avant de les confier à un distributeur. Site st
 - **Vue d’ensemble et calendrier** : compteurs, prochaine sortie avec compte à rebours, calendrier mensuel, liste « À venir ».
 - **Exports** : JSON complet (réimportable, fusion par identifiant) et CSV des pistes pour un distributeur ou un tableur.
 - Liens directs : `#nouvelle` et `#sortie=<id>`.
+- **Tri du catalogue** : date, titre, artiste, dernière modification ou contrôles restants.
+- **Rétroplanning** indicatif autour de la date de sortie (masters, envoi au distributeur, annonce, rappel, sortie, bilan). Les délais réels dépendent du distributeur.
+- **ISRC à la suite** : complète les ISRC vides à partir du dernier code valide, sans réutiliser un code du catalogue. À vérifier avant l’envoi : le centre n’attribue pas de codes officiels.
+- **Doublons** : alerte quand un ISRC ou un UPC est déjà utilisé ailleurs dans le catalogue.
+- **Parts égales** entre les ayants droit (ou les crédits), total exact de 100 %.
+- **Simulation de répartition** d’un montant selon les parts ; rien n’est versé ni enregistré.
+- **Fiche de sortie** en texte, copiée dans le presse-papiers (ou téléchargée si la copie est refusée).
 
 ## Limites honnêtes
 
@@ -20,4 +27,4 @@ Le catalogue est stocké dans le navigateur (`localStorage`, clé `warlike.relea
 
 ## Développement
 
-`npm test` (Node 22+) vérifie la logique du catalogue : ISRC, UPC/EAN, durées, partages, migration v1 → v2, statuts, recherche, calendrier, exports et imports.
+`npm test` (Node 22+) vérifie la logique du catalogue et des aides (`public/planning.mjs`) : ISRC, UPC/EAN, durées, partages, migration v1 → v2, statuts, recherche, calendrier, exports et imports.
