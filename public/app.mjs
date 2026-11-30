@@ -1,4 +1,5 @@
 import { TYPES, STATUSES, ROLES, readReleases, addRelease, updateRelease, removeRelease, duplicateRelease, readiness, canSetStatus, isValidISRC, formatISRC, isValidUPC, parseDuration, formatDuration, splitsTotal, totalDuration, daysUntil, upcoming, stats, search, toCSV, exportCatalog, importCatalog } from './releases.mjs';
+import { SORTS, sortReleases, timeline, fillISRC, conflicts, equalSplits, splitAmounts, releaseSheet } from './planning.mjs';
 
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); for (const k of kids) n.append(k); return n; };
@@ -23,7 +24,7 @@ function renderStats() {
 
 // Catalogue
 function renderList() {
-  const list = search(items, { q: $('#q').value, status: $('#fStatus').value, type: $('#fType').value }), box = $('#list');
+  const list = sortReleases(search(items, { q: $('#q').value, status: $('#fStatus').value, type: $('#fType').value }), $('#fSort').value), box = $('#list');
   if (!items.length) return box.replaceChildren(el('div', { className: 'empty' }, 'Aucune sortie pour l’instant. ', el('button', { className: 'primary', textContent: 'Créer la première', onclick: () => openEditor() })));
   if (!list.length) return box.replaceChildren(el('div', { className: 'empty', textContent: 'Aucune sortie ne correspond à cette recherche.' }));
   box.replaceChildren(...list.map(r => {
@@ -61,7 +62,7 @@ function openEditor(id) {
   draft = structuredClone(src || { title: '', artist: '', type: 'single', date: '', genre: '', label: '', upc: '', cover: '', notes: '', status: 'draft', tracks: [{ title: '', isrc: '', duration: 0, explicit: false }], credits: [], splits: [] });
   $('#edTitle').textContent = src ? src.title : 'Nouvelle sortie';
   for (const k of ['title', 'artist', 'type', 'date', 'genre', 'label', 'upc', 'notes']) F(k).value = draft[k] || '';
-  $('#del').hidden = $('#dup').hidden = !src; renderCover(); renderTracks(); renderCredits(); renderSplits(); renderChecks(); $('#editor').showModal();
+  $('#del').hidden = $('#dup').hidden = !src; $('#splitAmount').value = ''; renderCover(); renderTracks(); renderCredits(); renderSplits(); renderChecks(); $('#editor').showModal();
 }
 function readForm() { for (const k of ['title', 'artist', 'type', 'date', 'genre', 'label', 'upc', 'notes']) draft[k] = F(k).value; }
 function renderCover() { $('#coverImg').hidden = !draft.cover; $('#coverEmpty').hidden = !!draft.cover; if (draft.cover) $('#coverImg').src = draft.cover; }
@@ -92,9 +93,27 @@ function renderSplits() {
     el('button', { type: 'button', textContent: '×', ariaLabel: 'Retirer', onclick: () => { draft.splits.splice(i, 1); renderSplits(); renderChecks(); } }))));
   renderSplitMeter();
 }
-function renderSplitMeter() { const t = splitsTotal(draft.splits.filter(s => s.name)); $('#splitTotal').textContent = t + ' %'; $('#splitBar').style.width = Math.min(100, t) + '%'; $('#splitBar').parentElement.className = 'meter' + (t === 100 ? ' ok' : t > 100 ? ' over' : ''); }
+const euros = c => (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+function renderSplitMeter() { const t = splitsTotal(draft.splits.filter(s => s.name)); $('#splitTotal').textContent = t + ' %'; $('#splitBar').style.width = Math.min(100, t) + '%'; $('#splitBar').parentElement.className = 'meter' + (t === 100 ? ' ok' : t > 100 ? ' over' : ''); renderAmounts(); }
+// Simulation : répartition d'un montant selon les parts saisies. Rien n'est versé ni enregistré.
+function renderAmounts() {
+  const raw = $('#splitAmount').value.trim().replace(',', '.'), box = $('#splitAmounts'), value = Number(raw);
+  if (!raw) return box.replaceChildren();
+  if (!Number.isFinite(value) || value < 0 || value > 1e9) return box.replaceChildren(el('li', { textContent: 'Montant invalide.' }));
+  const r = splitAmounts(draft.splits, Math.round(value * 100));
+  if (!r.rows.length) return box.replaceChildren(el('li', { textContent: 'Ajoutez un ayant droit.' }));
+  box.replaceChildren(...r.rows.map(x => el('li', {}, el('span', { textContent: x.name + ' · ' + x.share + ' %' }), el('b', { textContent: euros(x.cents) }))),
+    ...(r.complete ? [] : [el('li', { className: 'warn', textContent: 'Le total des parts ne fait pas 100 % : ' + euros(Math.abs(r.unallocated)) + (r.unallocated >= 0 ? ' non réparti.' : ' en trop.') })]));
+}
+function renderTimeline() {
+  const steps = timeline(draft, today()), box = $('#timeline');
+  if (!steps.length) return box.replaceChildren(el('li', { className: 'muted', textContent: 'Choisissez une date de sortie pour afficher le rétroplanning.' }));
+  box.replaceChildren(...steps.map(s => el('li', { className: s.state === 'passé' ? 'past' : s.state === 'aujourd’hui' ? 'now' : '' },
+    el('span', { textContent: s.label }), el('i', { textContent: s.date.split('-').reverse().join('/') + ' · ' + (s.days === 0 ? 'aujourd’hui' : s.days > 0 ? 'dans ' + s.days + ' j' : 'il y a ' + -s.days + ' j') }))));
+}
 function renderChecks() {
   readForm(); const r = { ...draft, tracks: draft.tracks.map(t => ({ ...t, isrc: String(t.isrc || '').toUpperCase().replace(/[-\s]/g, '') })), credits: draft.credits.filter(c => c.name), splits: draft.splits.filter(s => s.name) };
+  const dup = conflicts(items, { ...r, id: editing || '' }); $('#conflicts').replaceChildren(...dup.map(c => el('li', { textContent: c.message }))); $('#conflicts').hidden = !dup.length; renderTimeline();
   const rd = readiness(r); $('#checks').replaceChildren(...rd.checks.map(c => el('li', { className: c.ok ? 'ok' : '', textContent: c.label })));
   const upc = draft.upc.trim(); $('#upcHint').textContent = !upc ? '' : isValidUPC(upc) ? 'Code valide' : 'Code invalide (chiffre de contrôle)'; $('#upcHint').className = 'hint ' + (!upc ? '' : isValidUPC(upc) ? 'ok' : 'bad');
   const reasons = [];
@@ -114,6 +133,11 @@ $('#coverFile').addEventListener('change', async e => {
 });
 $('#coverDel').onclick = () => { draft.cover = ''; renderCover(); renderChecks(); };
 $('#addTrack').onclick = () => { draft.tracks.push({ title: '', isrc: '', duration: 0, explicit: false }); renderTracks(); renderChecks(); };
+$('#fillIsrc').onclick = () => { const taken = items.filter(x => x.id !== editing).flatMap(x => x.tracks.map(t => t.isrc)), r = fillISRC(draft.tracks, taken); draft.tracks = r.tracks; renderTracks(); renderChecks(); toast(r.filled ? r.filled + ' ISRC complété(s) à la suite : vérifiez-les avant l’envoi' : 'Rien à compléter : saisissez d’abord un ISRC valide sur une piste précédente'); };
+$('#equalSplits').onclick = () => { const names = draft.splits.map(s => s.name).filter(n => n && n.trim()); const source = names.length ? names : [...new Set(draft.credits.map(c => c.name.trim()).filter(Boolean))]; if (!source.length) return toast('Ajoutez d’abord des ayants droit ou des crédits'); draft.splits = equalSplits(source); renderSplits(); renderChecks(); };
+$('#splitAmount').addEventListener('input', e => { e.stopPropagation(); renderAmounts(); });
+$('#sheet').onclick = async () => { readForm(); let text; try { text = releaseSheet({ ...draft, tracks: draft.tracks.filter(t => t.title || t.isrc || t.duration).map(t => ({ ...t, duration: t.duration || 0 })), credits: draft.credits.filter(c => c.name), splits: draft.splits.filter(s => s.name) }); } catch (e) { return toast(e.message); }
+  try { await navigator.clipboard.writeText(text); toast('Fiche copiée dans le presse-papiers'); } catch { download('fiche-' + (draft.title || 'sortie').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.txt', text, 'text/plain'); toast('Copie refusée par le navigateur : fiche téléchargée'); } };
 $('#addCredit').onclick = () => { draft.credits.push({ name: '', role: ROLES[0] }); renderCredits(); };
 $('#addSplit').onclick = () => { draft.splits.push({ name: '', share: Math.max(0, 100 - splitsTotal(draft.splits)) }); renderSplits(); renderChecks(); };
 const close = () => $('#editor').close();
@@ -131,7 +155,8 @@ $('#dup').onclick = () => { if (!editing) return; const d = duplicateRelease(loc
 $('#fStatus').append(...Object.entries(STATUSES).map(([v, t]) => el('option', { value: v, textContent: t })));
 $('#fType').append(...Object.entries(TYPES).map(([v, t]) => el('option', { value: v, textContent: t })));
 F('type').append(...Object.entries(TYPES).map(([v, t]) => el('option', { value: v, textContent: t })));
-for (const id of ['#q', '#fStatus', '#fType']) $(id).addEventListener('input', renderList);
+$('#fSort').append(...Object.entries(SORTS).map(([v, t]) => el('option', { value: v, textContent: 'Tri : ' + t })));
+for (const id of ['#q', '#fStatus', '#fType', '#fSort']) $(id).addEventListener('input', renderList);
 $('#new').onclick = () => openEditor();
 $('#exportJson').onclick = () => download('warlike-sorties-' + today() + '.json', exportCatalog(items), 'application/json');
 $('#exportCsv').onclick = () => download('warlike-pistes-' + today() + '.csv', '﻿' + toCSV(items), 'text/csv');
