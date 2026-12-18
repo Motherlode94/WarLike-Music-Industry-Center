@@ -1,6 +1,8 @@
 {
   "name": "warlike-music-industry-center",
+  "version": "0.1.0",
   "private": true,
+  "description": "Préparer ses sorties musicales avant de les confier à un distributeur",
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs"

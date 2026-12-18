@@ -1,0 +1,5 @@
+# Music Industry Center : tout vient de ce site ; les pochettes sont des images importées par l'utilisateur (data:, blob:).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
