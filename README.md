@@ -28,3 +28,7 @@ Le catalogue est stocké dans le navigateur (`localStorage`, clé `warlike.relea
 ## Développement
 
 `npm test` (Node 22+) vérifie la logique du catalogue et des aides (`public/planning.mjs`) : ISRC, UPC/EAN, durées, partages, migration v1 → v2, statuts, recherche, calendrier, exports et imports.
+
+## Version et politique de sécurité
+
+Version 0.1.0 (`package.json`). Le site est servi avec la politique de `public/_headers` : scripts et styles de ce site uniquement. `npm test` lance aussi `tests/policy.test.mjs`.
